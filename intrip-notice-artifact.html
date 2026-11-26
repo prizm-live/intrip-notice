@@ -1,0 +1,674 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>인트립 미디어벨 데드라인 공지 생성기</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{--bg:#F5F1E6;--bg-alt:#ECE5D4;--panel:#FFF;--ink:#16241F;--ink-soft:#5B675F;--line:#DAD2BC;--accent:#2F8F86;--accent-ink:#0E3B37;--accent-soft:#DCEEEA;--gold:#D9A441;--danger:#C1543C;--shadow:0 1px 2px rgba(22,36,31,.06),0 8px 24px -12px rgba(22,36,31,.18);--radius:14px;}
+  html.dark{--bg:#0F1B18;--bg-alt:#142521;--panel:#162622;--ink:#EDF3F0;--ink-soft:#9FB2AB;--line:#24413A;--accent:#4FBFB2;--accent-ink:#EAFBF8;--accent-soft:#1B3733;--gold:#E7BD6C;--danger:#E27860;--shadow:0 1px 2px rgba(0,0,0,.3),0 8px 24px -12px rgba(0,0,0,.5);}
+  *{box-sizing:border-box;}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:'IBM Plex Sans KR',system-ui,sans-serif;min-height:100vh;}
+  .topbar{display:flex;align-items:center;justify-content:space-between;padding:18px 28px;border-bottom:1px solid var(--line);background:var(--bg-alt);gap:12px;flex-wrap:wrap;}
+  .brand{display:flex;align-items:baseline;gap:10px;}
+  .brand .mark{font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:13px;letter-spacing:.14em;color:var(--accent);background:var(--accent-soft);padding:4px 8px;border-radius:6px;}
+  .brand h1{font-size:18px;margin:0;font-weight:700;}
+  .brand p{margin:0;font-size:12.5px;color:var(--ink-soft);}
+  .brand p .live-dot{display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--gold);margin-right:5px;vertical-align:middle;}
+  .brand p .live-dot.fresh{background:#2ecc71;animation:pulse 2s infinite;}
+  @keyframes pulse{0%,100%{opacity:1;}50%{opacity:.4;}}
+  .toggle-btn{border:1px solid var(--line);background:var(--panel);color:var(--ink);padding:8px 14px;border-radius:999px;cursor:pointer;font-size:13px;font-weight:500;transition:.15s;font-family:inherit;}
+  .toggle-btn:hover:not(:disabled){border-color:var(--accent);color:var(--accent-ink);}
+  .toggle-btn:disabled{opacity:.6;cursor:wait;}
+  .toggle-btn.primary{background:var(--accent);color:#fff;border-color:var(--accent);}
+  .toggle-btn.primary:hover:not(:disabled){filter:brightness(1.06);}
+  .layout{display:grid;grid-template-columns:290px minmax(0,1fr) 320px;gap:20px;padding:22px 28px 40px;align-items:start;}
+  @media(max-width:1080px){.layout{grid-template-columns:1fr;}}
+  .panel{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);}
+  .search-wrap{padding:16px 16px 10px;}
+  .search-wrap input{width:100%;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font-size:13.5px;font-family:inherit;}
+  .search-wrap input:focus{outline:2px solid var(--accent);outline-offset:1px;}
+  .list-count{padding:0 16px 8px;font-size:11.5px;color:var(--ink-soft);}
+  .stub-list{list-style:none;margin:0;padding:0 12px 16px;max-height:74vh;overflow-y:auto;}
+  .stub{position:relative;margin-bottom:10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);cursor:pointer;overflow:hidden;transition:.12s;}
+  .stub:hover{border-color:var(--accent);transform:translateY(-1px);}
+  .stub.active{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent-soft);}
+  .stub-main{padding:10px 12px 8px;}
+  .stub-ep{font-family:'Space Grotesk',sans-serif;font-weight:600;font-size:11px;color:var(--accent-ink);background:var(--accent-soft);display:inline-block;padding:2px 7px;border-radius:5px;letter-spacing:.03em;}
+  .stub-pd{font-family:'Space Grotesk',sans-serif;font-weight:600;font-size:10px;color:var(--ink-soft);background:var(--bg-alt);display:inline-block;padding:2px 6px;border-radius:5px;margin-left:4px;letter-spacing:.02em;}
+  .stub-dest{font-weight:600;font-size:14px;margin:6px 0 2px;}
+  .stub-date{font-size:12px;color:var(--ink-soft);}
+  .stub-foot{display:flex;align-items:center;justify-content:space-between;padding:6px 12px;border-top:1px dashed var(--line);font-size:11px;}
+  .dot{width:7px;height:7px;border-radius:50%;display:inline-block;margin-right:5px;}
+  .dot.upcoming{background:var(--gold);}.dot.done{background:var(--ink-soft);}
+  .stub-status{color:var(--ink-soft);display:flex;align-items:center;}
+  .stub-dday{font-family:'Space Grotesk',sans-serif;font-weight:600;color:var(--accent-ink);}
+  .center-toolbar{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px 18px;border-bottom:1px solid var(--line);flex-wrap:wrap;}
+  .center-toolbar h2{font-size:14px;margin:0;font-weight:600;color:var(--ink-soft);}
+  .btn-row{display:flex;gap:8px;flex-wrap:wrap;}
+  button.action{font-family:inherit;border:none;cursor:pointer;font-size:13px;font-weight:600;padding:9px 16px;border-radius:9px;transition:.15s;}
+  .btn-primary{background:var(--accent);color:#fff;}
+  .btn-primary:hover{filter:brightness(1.06);}
+  .btn-ghost{background:transparent;color:var(--ink);border:1px solid var(--line)!important;}
+  .btn-ghost:hover{border-color:var(--accent);}
+  .notice-area{padding:20px;}
+  .notice-box{white-space:pre-wrap;font-size:14.5px;line-height:1.75;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:22px 24px;min-height:420px;font-family:'IBM Plex Sans KR',sans-serif;}
+  .notice-box:focus{outline:2px solid var(--accent);outline-offset:2px;}
+  .empty-state{padding:60px 20px;text-align:center;color:var(--ink-soft);font-size:13.5px;}
+  .empty-state .big{font-size:32px;display:block;margin-bottom:10px;}
+  details.template-editor{margin-top:14px;border:1px solid var(--line);border-radius:10px;background:var(--bg);}
+  details.template-editor summary{padding:10px 14px;cursor:pointer;font-size:12.5px;color:var(--ink-soft);font-weight:600;}
+  details.template-editor textarea{width:100%;min-height:260px;border:none;border-top:1px solid var(--line);background:transparent;color:var(--ink);padding:14px;font-size:12.5px;font-family:ui-monospace,'SF Mono',Consolas,monospace;resize:vertical;}
+  .hint{font-size:11px;color:var(--ink-soft);padding:0 14px 12px;line-height:1.6;}
+  .hint code{background:var(--accent-soft);color:var(--accent-ink);padding:1px 5px;border-radius:4px;}
+  .info-head{padding:16px 18px 4px;}
+  .info-head h3{margin:0 0 2px;font-size:15px;}
+  .info-head p{margin:0;font-size:12px;color:var(--ink-soft);}
+  .info-body{padding:6px 18px 18px;}
+  .field{margin-bottom:14px;}
+  .field label{display:block;font-size:11px;font-weight:600;color:var(--ink-soft);margin-bottom:5px;letter-spacing:.02em;}
+  .field a.link-label{color:var(--accent-ink);background:var(--accent-soft);padding:3px 8px;border-radius:5px;text-decoration:none;display:inline-block;transition:.12s;font-size:11px;}
+  .field a.link-label:hover{background:var(--accent);color:#fff;}
+  .field .link-empty{color:var(--ink-soft);opacity:.6;font-weight:400;}
+  .field input{width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font-size:13px;font-family:inherit;}
+  .field input:focus{outline:2px solid var(--accent);outline-offset:1px;}
+  .schedule-table{width:100%;border-collapse:collapse;font-size:12.5px;margin-top:4px;}
+  .schedule-table td{padding:6px 0;border-top:1px dashed var(--line);}
+  .schedule-table td.k{color:var(--ink-soft);width:70px;}
+  .schedule-table td.v{font-weight:600;text-align:right;font-family:'Space Grotesk',sans-serif;}
+  .badge-status{display:inline-block;font-size:11px;font-weight:600;padding:3px 9px;border-radius:999px;background:var(--accent-soft);color:var(--accent-ink);}
+  .load-banner{margin:16px 28px 0;padding:12px 18px;border-radius:10px;background:var(--accent-soft);color:var(--accent-ink);font-size:13px;display:flex;align-items:center;gap:10px;}
+  .spinner{width:14px;height:14px;border:2px solid var(--accent-ink);border-top-color:transparent;border-radius:50%;animation:spin 1s linear infinite;}
+  @keyframes spin{to{transform:rotate(360deg);}}
+  .error-banner{background:var(--danger);color:#fff;padding:14px 20px;margin:16px 28px 0;border-radius:10px;font-size:13.5px;line-height:1.6;}
+  #toast{position:fixed;bottom:26px;left:50%;transform:translateX(-50%) translateY(20px);background:var(--accent-ink);color:#fff;padding:11px 20px;border-radius:999px;font-size:13px;font-weight:600;box-shadow:var(--shadow);opacity:0;pointer-events:none;transition:.25s;z-index:50;max-width:90%;}
+  html.dark #toast{background:var(--accent);color:#0F1B18;}
+  #toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
+</style>
+</head>
+<body>
+<div class="topbar">
+  <div class="brand">
+    <span class="mark">IN trip</span>
+    <div>
+      <h1>인트립 미디어벨 데드라인 공지 생성기</h1>
+      <p><span class="live-dot" id="liveDot"></span><span id="snapshotTime">시트 로딩 중...</span></p>
+    </div>
+  </div>
+  <div style="display:flex;gap:10px;flex-wrap:wrap;">
+    <button class="toggle-btn primary" id="updateBtn">🔄 시트 업데이트</button>
+    <button class="toggle-btn" id="darkToggle">🌙 다크모드</button>
+  </div>
+</div>
+<div id="loadBanner" class="load-banner" style="display:none;">
+  <div class="spinner"></div>
+  <span id="loadBannerText">구글 시트에서 방송 데이터를 가져오는 중...</span>
+</div>
+<div id="errorBanner" class="error-banner" style="display:none;"></div>
+<div class="layout">
+  <div class="panel">
+    <div class="search-wrap"><input id="searchInput" type="text" placeholder="EP 번호 / 목적지로 검색"></div>
+    <div class="list-count" id="listCount"></div>
+    <ul class="stub-list" id="stubList"></ul>
+  </div>
+  <div class="panel">
+    <div class="center-toolbar">
+      <h2>생성된 공지 (자유 편집 가능)</h2>
+      <div class="btn-row">
+        <button class="action btn-ghost" id="regenBtn">↺ 공지 초기화</button>
+        <button class="action btn-primary" id="copyBtn">📋 공지 복사</button>
+      </div>
+    </div>
+    <div class="notice-area">
+      <div id="noticeBox" class="notice-box" contenteditable="false"></div>
+      <details class="template-editor">
+        <summary>⚙️ 템플릿 편집 ({{변수}} 치환 방식)</summary>
+        <textarea id="templateInput"></textarea>
+        <div class="hint">
+          변수: <code>{{broadcastTitle}}</code> <code>{{ep}}</code> <code>{{destination}}</code>
+          <code>{{broadcastDate}}</code> <code>{{broadcastTime}}</code> <code>{{broadcastDateHour}}</code>
+          <code>{{pd}}</code> <code>{{writer}}</code>
+          <code>{{productDocLink}}</code> <code>{{designRequestLink}}</code> <code>{{driveLink}}</code>
+          <code>{{d7Date}}</code> <code>{{d7Time}}</code> <code>{{d7DateTimeWeekday}}</code>
+          <code>{{d3Date}}</code> <code>{{d1Date}}</code>
+        </div>
+      </details>
+    </div>
+  </div>
+  <div class="panel" id="infoPanel">
+    <div class="empty-state"><span class="big">✈️</span>왼쪽에서 방송을 선택하면<br>상세 정보와 영업일 일정이 표시됩니다.</div>
+  </div>
+</div>
+<div id="toast"></div>
+<script>
+// ═════════════════════════════════════════
+// 구글 시트 설정
+// ═════════════════════════════════════════
+const SHEET_ID = "11l6LuEcmMlFiLlgflhwmRFkg47rh3Ht9qPTTzAk4vRA";
+const SHEET_GID = "0";
+// gviz 엔드포인트는 "링크 있는 사람 보기 가능" 시트에서 CORS로 접근 가능
+// 여러 URL을 순차 시도 (iframe CORS 회피)
+const SHEET_URLS = [
+  // 1차: 직접 gviz (가장 빠름, 종종 CORS 차단됨)
+  `https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=out:csv&gid=${SHEET_GID}`,
+  // 2차: corsproxy.io (CORS 프록시)
+  `https://corsproxy.io/?url=${encodeURIComponent(`https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=out:csv&gid=${SHEET_GID}`)}`,
+  // 3차: allorigins (백업 프록시)
+  `https://api.allorigins.win/raw?url=${encodeURIComponent(`https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=out:csv&gid=${SHEET_GID}`)}`,
+];
+
+// 필터 조건: PD가 Jo 또는 Stone이고 구분이 "인트립"
+const TARGET_PDS = ["Jo", "Stone"];
+const TARGET_CATEGORY = "인트립";
+
+const DEFAULT_DRIVE_LINK = "https://drive.google.com/drive/folders/1FUnl9G_zNSXPifbRTVGmBu3wUxfe-jUT?usp=drive_link";
+
+let BROADCASTS = [];
+let SNAPSHOT_TIME = "로딩 전";
+let IS_FRESH = false;
+
+// ═════════════════════════════════════════
+// 영업일 / 날짜 유틸
+// ═════════════════════════════════════════
+const HOLIDAYS = new Set([
+  // 2026
+  "2026-01-01","2026-02-16","2026-02-17","2026-02-18",
+  "2026-03-01","2026-03-02","2026-05-01","2026-05-05",
+  "2026-05-24","2026-05-25","2026-06-06","2026-08-15",
+  "2026-08-17","2026-09-24","2026-09-25","2026-09-26",
+  "2026-10-03","2026-10-05","2026-10-09","2026-12-25",
+  // 2027
+  "2027-01-01","2027-02-06","2027-02-07","2027-02-08","2027-02-09",
+  "2027-03-01","2027-05-05","2027-05-13","2027-06-07",
+  "2027-08-16","2027-09-14","2027-09-15","2027-09-16",
+  "2027-10-04","2027-10-11","2027-12-25",
+]);
+const WEEKDAY_KR = ["일","월","화","수","목","금","토"];
+
+function toDateObj(ymd){const [y,m,d]=ymd.split("-").map(Number);return new Date(Date.UTC(y,m-1,d));}
+function toYMD(d){return `${d.getUTCFullYear()}-${String(d.getUTCMonth()+1).padStart(2,"0")}-${String(d.getUTCDate()).padStart(2,"0")}`;}
+function isBusinessDay(d){const dow=d.getUTCDay();if(dow===0||dow===6)return false;if(HOLIDAYS.has(toYMD(d)))return false;return true;}
+function subtractBusinessDays(ymd,n){let d=toDateObj(ymd),c=0;while(c<n){d=new Date(d.getTime()-86400000);if(isBusinessDay(d))c++;}return d;}
+function shiftDays(ymd,n){return toYMD(new Date(toDateObj(ymd).getTime()+n*86400000));}
+function formatMD(d){return `${d.getUTCMonth()+1}.${d.getUTCDate()} (${WEEKDAY_KR[d.getUTCDay()]})`;}
+function formatMDTimeWeekday(d,t){return `${d.getUTCMonth()+1}.${d.getUTCDate()} ${t} (${WEEKDAY_KR[d.getUTCDay()]})`;}
+function formatMDWeekdayHour(d,t){const[h,mm]=(t||"").split(":");const hl=(!mm||mm==="00")?`${parseInt(h,10)}시`:`${h}:${mm}`;return `${d.getUTCMonth()+1}.${d.getUTCDate()} (${WEEKDAY_KR[d.getUTCDay()]}) ${hl}`;}
+function ddayLabel(ymd){const t=toDateObj(toYMD(new Date())),g=toDateObj(ymd),diff=Math.round((g-t)/86400000);if(diff===0)return "D-DAY";if(diff>0)return "D-"+diff;return diff+"일 지남";}
+
+// ═════════════════════════════════════════
+// 템플릿
+// ═════════════════════════════════════════
+const DEFAULT_TEMPLATE = `안녕하세요! @[미디어벨] {{pd}} PD @[미디어벨] {{writer}} 작가
+
+{{broadcastDate}} {{broadcastTitle}} 일정 공유드립니다.
+🔗 [상품기술서]({{productDocLink}})
+
+\`{{d7DateTimeWeekday}}\`
+🔗 [엑셀 디자인 요청서]({{designRequestLink}})
+(슬랙 채널 : 인트립_미디어벨 <- 변경된 요청서 작성방법 참고 부탁드리며 궁금하신 사항 말씀 부탁드립니다)
+🔗 [구글 드라이브]({{driveLink}}) 작업 소스 분류 (디자인 활용 가능하실 수 있게끔 파일 네이밍 필수)
+
+\`{{d7Date}}\`
+
+* 요청서 검수 및 디자인 요청
+
+
+\`{{d3Date}} 통상 퇴근 시간 전\`
+
+* 큐시트 공유
+
+
+\`{{d1Date}} 통상 퇴근 시간 전\`
+
+* ~ 인플루언서 영상 편집 완료
+* 미디어월 영상 공유
+
+
+\`{{broadcastDateHour}}\`
+
+* 라이브 진행`;
+
+let state = {selectedId:null, template:DEFAULT_TEMPLATE, overrides:{}};
+
+const stubListEl = document.getElementById("stubList");
+const listCountEl = document.getElementById("listCount");
+const searchInput = document.getElementById("searchInput");
+const noticeBox = document.getElementById("noticeBox");
+const infoPanel = document.getElementById("infoPanel");
+const templateInput = document.getElementById("templateInput");
+templateInput.value = DEFAULT_TEMPLATE;
+
+function effectiveStatus(b){
+  const todayStr = toYMD(new Date());
+  if(b.dateKST < todayStr) return "진행 완료";
+  if(b.dateKST === todayStr) return "당일 진행";
+  return "진행 예정";
+}
+function statusDotClass(s){if(s==="진행 완료")return "done";return "upcoming";}
+
+function updateSnapshotUI(){
+  document.getElementById("snapshotTime").textContent = "시트 스냅샷: " + SNAPSHOT_TIME;
+  document.getElementById("liveDot").className = "live-dot" + (IS_FRESH ? " fresh" : "");
+}
+
+function renderList(){
+  const q = searchInput.value.trim().toLowerCase();
+  const sorted = [...BROADCASTS].sort((a,b)=>a.dateKST.localeCompare(b.dateKST));
+  let filtered = sorted.filter(b=>{
+    if(!q) return true;
+    return String(b.ep||"").includes(q) || (b.dest||"").toLowerCase().includes(q) || b.title.toLowerCase().includes(q) || (b.pd||"").toLowerCase().includes(q);
+  });
+  let hiddenOld = 0;
+  if(!q){
+    const cutoff = shiftDays(toYMD(new Date()), -10);
+    const before = filtered.length;
+    filtered = filtered.filter(b=>b.dateKST >= cutoff);
+    hiddenOld = before - filtered.length;
+  }
+  listCountEl.textContent = `${filtered.length}개 방송 · Jo + Stone 담당 인트립`
+    + (hiddenOld>0 ? ` · 10일 지난 방송 ${hiddenOld}건 숨김 (검색 시 표시)` : "");
+  stubListEl.innerHTML = "";
+  if(filtered.length === 0 && !q){
+    const li = document.createElement("li");
+    li.style.cssText = "list-style:none;padding:16px 12px;color:var(--ink-soft);font-size:12px;line-height:1.6;background:var(--bg);border:1px dashed var(--line);border-radius:8px;";
+    if(hiddenOld > 0){
+      li.innerHTML = `⚠️ 최근/예정 방송이 없어요.<br>모든 ${hiddenOld}건이 10일 이상 지난 방송입니다.<br><br>EP 번호나 목적지로 <b>검색하면 볼 수 있어요</b>.`;
+    } else {
+      li.innerHTML = `방송이 없습니다. 🔄 시트 업데이트를 눌러주세요.`;
+    }
+    stubListEl.appendChild(li);
+    return;
+  }
+  filtered.forEach(b=>{
+    const li = document.createElement("li");
+    li.className = "stub" + (b.id===state.selectedId ? " active" : "");
+    const dispStatus = effectiveStatus(b);
+    const epLabel = b.ep ? `EP.${b.ep}` : "미정";
+    li.innerHTML = `
+      <div class="stub-main">
+        <span class="stub-ep">${epLabel}</span>
+        <span class="stub-pd">${b.pd||""}</span>
+        <div class="stub-dest">${b.dest || "(제목 미정)"}</div>
+        <div class="stub-date">${formatMD(toDateObj(b.dateKST))} · ${b.timeKST}</div>
+      </div>
+      <div class="stub-foot">
+        <span class="stub-status"><span class="dot ${statusDotClass(dispStatus)}"></span>${dispStatus}</span>
+        <span class="stub-dday">${ddayLabel(b.dateKST)}</span>
+      </div>`;
+    li.addEventListener("click", ()=>selectBroadcast(b.id));
+    stubListEl.appendChild(li);
+  });
+}
+
+function getSelected(){return BROADCASTS.find(b=>b.id===state.selectedId);}
+
+function buildVars(b){
+  const bdate = toDateObj(b.dateKST);
+  const d7 = subtractBusinessDays(b.dateKST, 7);
+  const d3 = subtractBusinessDays(b.dateKST, 3);
+  const d1 = subtractBusinessDays(b.dateKST, 1);
+  const ov = state.overrides[b.id] || {};
+  return {
+    broadcastTitle:"IN trip"+(b.dest?(" "+b.dest):""), ep:String(b.ep||""), destination:b.dest||"",
+    broadcastDate:formatMD(bdate), broadcastTime:b.timeKST,
+    broadcastDateHour:formatMDWeekdayHour(bdate, b.timeKST),
+    pd:ov.pd??b.pd??"", writer:ov.writer??"",
+    productDocLink:ov.productDocLink??"",
+    designRequestLink:ov.designRequestLink??"",
+    driveLink:ov.driveLink??DEFAULT_DRIVE_LINK,
+    d7Date:formatMD(d7), d7Time:"13:00", d7DateTimeWeekday:formatMDTimeWeekday(d7,"13:00"),
+    reviewDate:formatMD(d7), d3Date:formatMD(d3), d1Date:formatMD(d1),
+  };
+}
+
+function renderNotice(force){
+  const b = getSelected();
+  if(!b){
+    noticeBox.contentEditable = "false";
+    noticeBox.innerHTML = `<div class="empty-state"><span class="big">📝</span>방송을 선택하면 공지가 여기에 생성됩니다.</div>`;
+    return;
+  }
+  noticeBox.contentEditable = "true";
+  if(force || noticeBox.dataset.forId !== b.id){
+    const vars = buildVars(b);
+    let text = state.template;
+    Object.keys(vars).forEach(k=>{text = text.split(`{{${k}}}`).join(vars[k]||"");});
+    noticeBox.innerText = text;
+    noticeBox.dataset.forId = b.id;
+  }
+}
+
+function escAttr(s){return String(s||"").replace(/"/g,"&quot;");}
+function linkLabel(name, url){
+  if(url && url.trim())
+    return `<label><a class="link-label" href="${escAttr(url)}" target="_blank" rel="noopener">🔗 ${name} 열기 ↗</a></label>`;
+  return `<label>${name} 링크 <span class="link-empty">(아직 비어있음)</span></label>`;
+}
+
+function renderInfo(){
+  const b = getSelected();
+  if(!b){
+    infoPanel.innerHTML = `<div class="empty-state"><span class="big">✈️</span>왼쪽에서 방송을 선택하면<br>상세 정보와 영업일 일정이 표시됩니다.</div>`;
+    return;
+  }
+  const bdate = toDateObj(b.dateKST);
+  const d7 = subtractBusinessDays(b.dateKST,7);
+  const d3 = subtractBusinessDays(b.dateKST,3);
+  const d1 = subtractBusinessDays(b.dateKST,1);
+  const ov = state.overrides[b.id] || {};
+  const dispStatus = effectiveStatus(b);
+  infoPanel.innerHTML = `
+    <div class="info-head">
+      <h3>${b.title}</h3>
+      <p>${formatMD(bdate)} · ${b.timeKST} &nbsp;·&nbsp; <span class="badge-status">${dispStatus}</span> &nbsp;·&nbsp; PD ${b.pd}</p>
+    </div>
+    <div class="info-body">
+      <div class="field"><label>담당 PD (시트값: ${b.pd})</label><input data-key="pd" value="${escAttr(ov.pd??b.pd)}" placeholder="예: 기수연"></div>
+      <div class="field"><label>담당 작가</label><input data-key="writer" value="${escAttr(ov.writer??'')}" placeholder="예: 백지아"></div>
+      <div class="field">${linkLabel("상품기술서", ov.productDocLink)}<input data-key="productDocLink" value="${escAttr(ov.productDocLink??'')}" placeholder="상품기술서 링크 붙여넣기"></div>
+      <div class="field">${linkLabel("디자인 요청서", ov.designRequestLink)}<input data-key="designRequestLink" value="${escAttr(ov.designRequestLink??'')}" placeholder="디자인 요청서 링크"></div>
+      <div class="field">${linkLabel("구글 드라이브", ov.driveLink??DEFAULT_DRIVE_LINK)}<input data-key="driveLink" value="${escAttr(ov.driveLink??DEFAULT_DRIVE_LINK)}"></div>
+      <div class="field">
+        <label>영업일 자동 계산 (토/일/공휴일 제외)</label>
+        <table class="schedule-table">
+          <tr><td class="k">D-7</td><td class="v">${formatMD(d7)}</td></tr>
+          <tr><td class="k">D-3</td><td class="v">${formatMD(d3)}</td></tr>
+          <tr><td class="k">D-1</td><td class="v">${formatMD(d1)}</td></tr>
+          <tr><td class="k">당일</td><td class="v">${formatMD(bdate)} ${b.timeKST}</td></tr>
+        </table>
+      </div>
+    </div>`;
+  infoPanel.querySelectorAll("input[data-key]").forEach(inp=>{
+    inp.addEventListener("input",(e)=>{
+      if(!state.overrides[b.id]) state.overrides[b.id] = {};
+      state.overrides[b.id][e.target.dataset.key] = e.target.value;
+      renderNotice(true);
+    });
+  });
+}
+
+function selectBroadcast(id){
+  state.selectedId = id;
+  renderList(); renderNotice(true); renderInfo();
+}
+
+function autoSelectUpcoming(){
+  const todayStr = toYMD(new Date());
+  const upcoming = [...BROADCASTS].filter(b=>b.dateKST>=todayStr).sort((a,b)=>a.dateKST.localeCompare(b.dateKST));
+  const pick = upcoming[0] || BROADCASTS[BROADCASTS.length-1];
+  if(pick) selectBroadcast(pick.id);
+}
+
+// ═════════════════════════════════════════
+// CSV 파싱 (따옴표 안의 콤마 처리)
+// ═════════════════════════════════════════
+function parseCSV(text){
+  const rows = [];
+  let row = [], field = "", inQuotes = false;
+  for(let i=0; i<text.length; i++){
+    const c = text[i];
+    if(inQuotes){
+      if(c === '"'){
+        if(text[i+1] === '"'){ field += '"'; i++; }
+        else inQuotes = false;
+      } else field += c;
+    } else {
+      if(c === '"') inQuotes = true;
+      else if(c === ','){ row.push(field); field = ""; }
+      else if(c === '\n'){ row.push(field); rows.push(row); row = []; field = ""; }
+      else if(c === '\r'){ /* skip */ }
+      else field += c;
+    }
+  }
+  if(field !== "" || row.length) { row.push(field); rows.push(row); }
+  return rows;
+}
+
+// ═════════════════════════════════════════
+// 구글 시트 → BROADCASTS 변환
+// ═════════════════════════════════════════
+async function fetchFromSheet(){
+  const btn = document.getElementById("updateBtn");
+  const banner = document.getElementById("loadBanner");
+  const errorBanner = document.getElementById("errorBanner");
+  btn.disabled = true;
+  btn.textContent = "⏳ 조회 중...";
+  banner.style.display = "flex";
+  errorBanner.style.display = "none";
+
+  try{
+    // 여러 URL 순차 시도 (CORS 회피)
+    let csvText = null;
+    let lastError = null;
+    let usedUrl = "";
+    for(let i=0; i<SHEET_URLS.length; i++){
+      const url = SHEET_URLS[i];
+      try{
+        const bannerText = document.getElementById("loadBannerText");
+        if(bannerText) bannerText.textContent = `시도 ${i+1}/${SHEET_URLS.length}: ${i===0?"직접 조회":"CORS 프록시 경유"}...`;
+        const response = await fetch(url, {cache: "no-store"});
+        if(!response.ok){
+          lastError = new Error(`HTTP ${response.status}`);
+          continue;
+        }
+        csvText = await response.text();
+        usedUrl = i===0 ? "직접" : `프록시 ${i}`;
+        console.log(`✅ 시트 조회 성공 (${usedUrl})`);
+        break;
+      }catch(e){
+        lastError = e;
+        console.warn(`시도 ${i+1} 실패:`, e.message);
+      }
+    }
+    if(csvText === null){
+      throw new Error(`모든 fetch 시도 실패. 마지막 에러: ${lastError?.message || "unknown"}\n\n시트 공유 설정이 "링크가 있는 모든 사용자 → 뷰어"로 되어있는지 확인해주세요. 그래도 안 되면 "웹에 게시" 방법을 시도해주세요.`);
+    }
+
+    const rows = parseCSV(csvText);
+
+    // 디버그: 전체 CSV 구조를 콘솔에 출력
+    console.log("=== CSV 파싱 결과 (처음 10행) ===");
+    for(let i=0; i<Math.min(10, rows.length); i++){
+      console.log(`행 ${i}:`, rows[i]);
+    }
+
+    // 헤더 행 찾기 (완전 일치, 공백/대소문자만 무시)
+    const cellMatches = (cell, target) => {
+      if(!cell) return false;
+      const normalized = String(cell).replace(/\s+/g, "").toLowerCase();
+      const normTarget = String(target).replace(/\s+/g, "").toLowerCase();
+      return normalized === normTarget;
+    };
+    let headerIdx = -1;
+    for(let i=0; i<rows.length; i++){
+      const r = rows[i];
+      if(!r) continue;
+      const hasPD = r.some(c => cellMatches(c, "PD"));
+      const hasCat = r.some(c => cellMatches(c, "구분"));
+      const hasHotel = r.some(c => cellMatches(c, "호텔명"));
+      if(hasPD && hasCat && hasHotel){
+        headerIdx = i;
+        console.log(`✅ 헤더 행 발견: 행 ${i}`, r);
+        break;
+      }
+    }
+    if(headerIdx < 0){
+      // 디버그 정보 포함한 에러
+      const preview = rows.slice(0, 8).map((r,i)=>`행 ${i}: [${r.slice(0,5).map(c=>`"${c||''}"`).join(", ")}...]`).join("\n");
+      throw new Error(`헤더 행을 찾을 수 없습니다. 받은 데이터 미리보기:\n\n${preview}\n\n(F12 → Console 탭에서 전체 데이터 확인 가능)`);
+    }
+
+    // 헤더에서 컬럼 인덱스 찾기 (trim 적용)
+    const findCol = (name) => {
+      for(let i=0; i<rows[headerIdx].length; i++){
+        if(cellMatches(rows[headerIdx][i], name)) return i;
+      }
+      return -1;
+    };
+    const header = rows[headerIdx];
+    const colPD = findCol("PD");
+    const colCat = findCol("구분");
+    const colEP = findCol("EP");
+    const colHotel = findCol("호텔명");
+    const colDate = findCol("방송일");
+    const colTime = findCol("시간");
+    console.log("컬럼 인덱스 — PD:", colPD, "구분:", colCat, "EP:", colEP, "호텔명:", colHotel, "방송일:", colDate, "시간:", colTime);
+
+    // 문자열 완전 정규화 (유니코드 공백 포함 모든 공백 제거)
+    const norm = (s) => String(s||"").replace(/\s+/g,"").trim();
+    const normPDs = TARGET_PDS.map(p => norm(p).toLowerCase());
+    const normCat = norm(TARGET_CATEGORY);
+
+    const parsed = [];
+    const allPDs = new Set();
+    const allCats = new Set();
+    for(let i=headerIdx+1; i<rows.length; i++){
+      const r = rows[i];
+      if(!r || r.length < 3) continue;
+      const pd = (r[colPD]||"").trim();
+      const cat = (r[colCat]||"").trim();
+      const ep = (r[colEP]||"").trim();
+      const hotel = (r[colHotel]||"").trim();
+      const dateStr = (r[colDate]||"").trim();
+      const timeStr = (r[colTime]||"").trim() || "20:00";
+
+      // 디버그용 수집
+      if(pd) allPDs.add(pd);
+      if(cat) allCats.add(cat);
+
+      // 정규화 후 비교 (대소문자 + 모든 공백 무시)
+      if(!normPDs.includes(norm(pd).toLowerCase())) continue;
+      if(norm(cat) !== normCat) continue;
+      if(!dateStr) continue;
+
+      // 날짜 정규화 (YYYY-MM-DD 또는 YYYY. MM. DD 등)
+      let dateKST = dateStr;
+      const m = dateStr.match(/(\d{4})[-\.\s/]+(\d{1,2})[-\.\s/]+(\d{1,2})/);
+      if(m){
+        dateKST = `${m[1]}-${String(m[2]).padStart(2,"0")}-${String(m[3]).padStart(2,"0")}`;
+      }
+
+      // 시간 정규화 (HH:MM)
+      let timeKST = timeStr;
+      const tm = timeStr.match(/(\d{1,2}):(\d{2})/);
+      if(tm) timeKST = `${String(tm[1]).padStart(2,"0")}:${tm[2]}`;
+      else timeKST = "20:00";
+
+      const epNum = ep ? parseInt(ep,10) : null;
+      const id = `${ep||'noep'}_${dateKST}_${pd}`;
+
+      parsed.push({
+        id, ep: epNum, dest: hotel, dateKST, timeKST, pd,
+        title: "IN trip"+(epNum?" EP."+epNum:"")+(hotel?" "+hotel:""),
+      });
+    }
+
+    if(parsed.length === 0){
+      const pdList = [...allPDs].slice(0, 20).map(v=>`"${v}"`).join(", ");
+      const catList = [...allCats].slice(0, 20).map(v=>`"${v}"`).join(", ");
+      const headerPreview = header.slice(0, 15).map((c,i)=>`[${i}]"${c||''}"`).join(" ");
+      throw new Error(`시트는 읽었지만 조건(PD=Jo/Stone, 구분=인트립)에 맞는 방송이 0건입니다.
+
+📋 인식된 헤더 (각 컬럼):
+${headerPreview}
+
+📋 찾은 컬럼 인덱스:
+PD=${colPD}, 구분=${colCat}, EP=${colEP}, 호텔명=${colHotel}, 방송일=${colDate}, 시간=${colTime}
+
+📋 실제 시트의 PD 값들 (상위 20개):
+${pdList || "(비어있음)"}
+
+📋 실제 시트의 구분 값들 (상위 20개):
+${catList || "(비어있음)"}`);
+    }
+
+    const currentSelectedId = state.selectedId;
+    BROADCASTS = parsed;
+    SNAPSHOT_TIME = new Date().toLocaleString("ko-KR", {timeZone:"Asia/Seoul", dateStyle:"medium", timeStyle:"short"});
+    IS_FRESH = true;
+    updateSnapshotUI();
+
+    noticeBox.dataset.forId = "";
+    noticeBox.innerHTML = "";
+
+    const stillExists = BROADCASTS.find(b => b.id === currentSelectedId);
+    if(stillExists) selectBroadcast(currentSelectedId);
+    else autoSelectUpcoming();
+
+    showToast(`✅ 시트에서 ${parsed.length}건 가져왔습니다`);
+  }catch(e){
+    console.error("시트 조회 실패:", e);
+    errorBanner.style.display = "block";
+    errorBanner.innerHTML = `<strong>⚠️ 시트 업데이트 실패</strong>
+<pre style="white-space:pre-wrap;background:rgba(0,0,0,.15);padding:10px 12px;border-radius:6px;margin:8px 0 12px;font-size:12px;font-family:ui-monospace,monospace;">${String(e.message).replace(/</g,"&lt;")}</pre>
+<strong>💡 확인사항</strong><br>
+• 구글 시트 공유 설정: 우상단 <b>공유</b> → 일반 액세스 → <b>링크가 있는 모든 사용자</b> → 뷰어<br>
+• 시트 ID가 올바른지: <code>${SHEET_ID}</code><br>
+• 네트워크 연결 상태`;
+    showToast("❌ 업데이트 실패 - 상단 배너 확인");
+  }finally{
+    btn.disabled = false;
+    btn.textContent = "🔄 시트 업데이트";
+    banner.style.display = "none";
+  }
+}
+
+searchInput.addEventListener("input", renderList);
+templateInput.addEventListener("input", ()=>{state.template = templateInput.value;});
+
+document.getElementById("regenBtn").addEventListener("click", ()=>{
+  if(!state.selectedId) return;
+  renderNotice(true);
+  showToast("↺ 공지를 초기 상태로 되돌렸습니다");
+});
+
+document.getElementById("copyBtn").addEventListener("click", async ()=>{
+  if(!state.selectedId){showToast("먼저 방송을 선택해주세요"); return;}
+  const plainText = noticeBox.innerText;
+  let copied = false;
+  try{
+    await navigator.clipboard.writeText(plainText);
+    copied = true;
+  }catch(e){}
+  if(!copied){
+    try{
+      const ta = document.createElement("textarea");
+      ta.value = plainText;
+      ta.style.cssText = "position:fixed;left:-9999px;top:0;opacity:0;";
+      document.body.appendChild(ta);
+      ta.focus(); ta.select();
+      const success = document.execCommand("copy");
+      document.body.removeChild(ta);
+      if(success) copied = true;
+    }catch(e){}
+  }
+  showToast(copied ? "✅ 공지가 복사되었습니다" : "❌ 복사 실패 - 브라우저 권한 확인");
+});
+
+document.getElementById("darkToggle").addEventListener("click", ()=>{
+  document.documentElement.classList.toggle("dark");
+  const on = document.documentElement.classList.contains("dark");
+  document.getElementById("darkToggle").textContent = on ? "☀️ 라이트모드" : "🌙 다크모드";
+});
+
+document.getElementById("updateBtn").addEventListener("click", fetchFromSheet);
+
+let toastTimer;
+function showToast(msg){
+  const t = document.getElementById("toast");
+  t.textContent = msg;
+  t.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(()=>t.classList.remove("show"), 2800);
+}
+
+// 초기 UI
+updateSnapshotUI();
+renderList();
+// 페이지 열자마자 자동으로 시트 조회 (CSV는 빠름)
+fetchFromSheet();
+</script>
+</body>
+</html>
