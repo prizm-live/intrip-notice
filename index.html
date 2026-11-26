@@ -468,65 +468,35 @@ async function fetchFromSheet(){
 
     const rows = parseCSV(csvText);
 
-    // 디버그: 전체 CSV 구조를 콘솔에 출력
+    // 디버그
     console.log("=== CSV 파싱 결과 (처음 10행) ===");
     for(let i=0; i<Math.min(10, rows.length); i++){
       console.log(`행 ${i}:`, rows[i]);
     }
 
-    // 헤더 행 찾기 (완전 일치, 공백/대소문자만 무시)
-    const cellMatches = (cell, target) => {
-      if(!cell) return false;
-      const normalized = String(cell).replace(/\s+/g, "").toLowerCase();
-      const normTarget = String(target).replace(/\s+/g, "").toLowerCase();
-      return normalized === normTarget;
-    };
-    let headerIdx = -1;
-    for(let i=0; i<rows.length; i++){
-      const r = rows[i];
-      if(!r) continue;
-      const hasPD = r.some(c => cellMatches(c, "PD"));
-      const hasCat = r.some(c => cellMatches(c, "구분"));
-      const hasHotel = r.some(c => cellMatches(c, "호텔명"));
-      if(hasPD && hasCat && hasHotel){
-        headerIdx = i;
-        console.log(`✅ 헤더 행 발견: 행 ${i}`, r);
-        break;
-      }
-    }
-    if(headerIdx < 0){
-      // 디버그 정보 포함한 에러
-      const preview = rows.slice(0, 8).map((r,i)=>`행 ${i}: [${r.slice(0,5).map(c=>`"${c||''}"`).join(", ")}...]`).join("\n");
-      throw new Error(`헤더 행을 찾을 수 없습니다. 받은 데이터 미리보기:\n\n${preview}\n\n(F12 → Console 탭에서 전체 데이터 확인 가능)`);
-    }
+    // gviz가 상단 설명문과 PD 헤더를 같은 셀로 묶어버리는 문제가 있어서,
+    // 헤더 검색 대신 고정 컬럼 인덱스 + 날짜 패턴으로 데이터 행을 식별.
+    // 시트 구조: A=빈, B=PD, C=구분, D=EP, E=호텔명, F=방송일, G=시간, H=쇼룸, I=라이브번호, J=원문제목
+    const colPD = 1, colCat = 2, colEP = 3, colHotel = 4, colDate = 5, colTime = 6;
+    console.log("고정 컬럼 인덱스 사용 — PD:1, 구분:2, EP:3, 호텔명:4, 방송일:5, 시간:6");
 
-    // 헤더에서 컬럼 인덱스 찾기 (trim 적용)
-    const findCol = (name) => {
-      for(let i=0; i<rows[headerIdx].length; i++){
-        if(cellMatches(rows[headerIdx][i], name)) return i;
-      }
-      return -1;
-    };
-    const header = rows[headerIdx];
-    const colPD = findCol("PD");
-    const colCat = findCol("구분");
-    const colEP = findCol("EP");
-    const colHotel = findCol("호텔명");
-    const colDate = findCol("방송일");
-    const colTime = findCol("시간");
-    console.log("컬럼 인덱스 — PD:", colPD, "구분:", colCat, "EP:", colEP, "호텔명:", colHotel, "방송일:", colDate, "시간:", colTime);
-
-    // 문자열 완전 정규화 (유니코드 공백 포함 모든 공백 제거)
+    // 문자열 완전 정규화
     const norm = (s) => String(s||"").replace(/\s+/g,"").trim();
     const normPDs = TARGET_PDS.map(p => norm(p).toLowerCase());
     const normCat = norm(TARGET_CATEGORY);
+    // 데이터 행 판별: 방송일에 YYYY-MM-DD 형식의 날짜가 있어야 함
+    const isDataRow = (r) => {
+      if(!r || r.length < 6) return false;
+      const dateStr = (r[colDate]||"").trim();
+      return /^\d{4}[-\.\/]\d{1,2}[-\.\/]\d{1,2}$/.test(dateStr);
+    };
 
     const parsed = [];
     const allPDs = new Set();
     const allCats = new Set();
-    for(let i=headerIdx+1; i<rows.length; i++){
+    for(let i=0; i<rows.length; i++){
       const r = rows[i];
-      if(!r || r.length < 3) continue;
+      if(!isDataRow(r)) continue;
       const pd = (r[colPD]||"").trim();
       const cat = (r[colCat]||"").trim();
       const ep = (r[colEP]||"").trim();
@@ -568,14 +538,7 @@ async function fetchFromSheet(){
     if(parsed.length === 0){
       const pdList = [...allPDs].slice(0, 20).map(v=>`"${v}"`).join(", ");
       const catList = [...allCats].slice(0, 20).map(v=>`"${v}"`).join(", ");
-      const headerPreview = header.slice(0, 15).map((c,i)=>`[${i}]"${c||''}"`).join(" ");
       throw new Error(`시트는 읽었지만 조건(PD=Jo/Stone, 구분=인트립)에 맞는 방송이 0건입니다.
-
-📋 인식된 헤더 (각 컬럼):
-${headerPreview}
-
-📋 찾은 컬럼 인덱스:
-PD=${colPD}, 구분=${colCat}, EP=${colEP}, 호텔명=${colHotel}, 방송일=${colDate}, 시간=${colTime}
 
 📋 실제 시트의 PD 값들 (상위 20개):
 ${pdList || "(비어있음)"}
